@@ -4,7 +4,7 @@ A simple golang library for parsing json with comments
 # How to use this library
 To add this library run
 ```bash
-go get https://github.com/Jackc11i/gjson
+go get github.com/Jackc11/gjson@v0.1.0
 ```
 
 ## Code Example
