@@ -8,7 +8,7 @@ go get github.com/Jackc11/gjson@v0.1.0
 ```
 
 ## Code Example
-**To parse from a file**
+**Example code of how to use function Unmarshal**
 ```go
 package main
 
@@ -27,13 +27,13 @@ type Config struct {
 }
 
 func main() {
-	parser, err := gsjon.CreateJsonParserFromFile("config.json")
+	srcData, err := os.ReadFile("config.json")
 	if err != nil {
 		log.Fatalf("Failed to read file: %v", err)
 	}
 
 	var cfg Config
-	if err := parser.Unmarshal(&cfg); err != nil {
+	if err := gjson.Unmarshal(srcData, &cfg); err != nil {
 		log.Fatalf("Failed to parse JSON: %v", err)
 	}
 
@@ -41,44 +41,7 @@ func main() {
 }
 ```
 
-**To parse from source**
-```go
-package main
-
-import (
-	"fmt"
-	"log"
-)
-
-type ServerConfig struct {
-	Host    string   `json:"host"`
-	Port    int      `json:"port"`
-	SSL     bool     `json:"ssl"`
-	Allowed []string `json:"allowed_ips"`
-}
-
-func main() {
-	src := `{
-		// Primary server endpoint
-		"host": "0.0.0.0",
-		"port": 8443,
-		/* TLS enabled */
-		"ssl": true,
-		"allowed_ips": ["10.0.0.1", "192.168.1.10"]
-	}`
-
-	parser := CreateJsonParserFromSrc(src)
-
-	var cfg ServerConfig
-	if err := parser.Unmarshal(&cfg); err != nil {
-		log.Fatalf("Parse error: %v", err)
-	}
-
-	fmt.Printf("Parsed Struct: %+v\nn", cfg)
-}
-```
-
-**Example of how to use Marshal**
+**Example code of how to use Marshal**
 ```go
 package main
 

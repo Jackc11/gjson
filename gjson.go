@@ -3,7 +3,6 @@ package gjson
 import (
 	"errors"
 	"fmt"
-	"os"
 	"reflect"
 	"strconv"
 	"strings"
@@ -19,25 +18,16 @@ var keyWords = map[string]any{
 	"null":  nil,
 }
 
-type JsonParser struct {
+type jsonParser struct {
 	src        []byte
 	currentPos int
 }
 
-func CreateJsonParserFromSrc(src string) *JsonParser {
-	return &JsonParser{src: []byte(src), currentPos: 0}
+func createjsonParser(src string) *jsonParser {
+	return &jsonParser{src: []byte(src), currentPos: 0}
 }
 
-func CreateJsonParserFromFile(filename string) (*JsonParser, error) {
-	srcData, err := os.ReadFile(filename)
-	if err != nil {
-		return nil, err
-	}
-	p := CreateJsonParserFromSrc(string(srcData))
-	return p, nil
-}
-
-func (p *JsonParser) parse() (any, error) {
+func (p *jsonParser) parse() (any, error) {
 	err := p.skipWhitespaceAndComments()
 	if err != nil {
 		return nil, err
@@ -62,7 +52,7 @@ func (p *JsonParser) parse() (any, error) {
 	}
 }
 
-func (p *JsonParser) handleString() (string, error) {
+func (p *jsonParser) handleString() (string, error) {
 	err := p.consume('"', "Expected an opening quotation mark")
 	if err != nil {
 		return "", err
@@ -85,7 +75,7 @@ func (p *JsonParser) handleString() (string, error) {
 	return string(substr), nil
 }
 
-func (p *JsonParser) handleArray() (array, error) {
+func (p *jsonParser) handleArray() (array, error) {
 	var out array
 
 	err := p.consume('[', "Expected an opening square bracket")
@@ -113,7 +103,7 @@ func (p *JsonParser) handleArray() (array, error) {
 	return out, nil
 }
 
-func (p *JsonParser) handleDict() (dict, error) {
+func (p *jsonParser) handleDict() (dict, error) {
 	out := make(dict)
 
 	p.consume('{', "Expected an opening brace")
@@ -143,7 +133,7 @@ func (p *JsonParser) handleDict() (dict, error) {
 	return out, nil
 }
 
-func (p *JsonParser) handleNumber() (float64, error) {
+func (p *jsonParser) handleNumber() (float64, error) {
 	start := p.currentPos
 	p.tryConsume('-')
 	for unicode.IsDigit(rune(p.current())) && !p.isAtEnd() {
@@ -158,7 +148,7 @@ func (p *JsonParser) handleNumber() (float64, error) {
 	return strconv.ParseFloat(string(p.src[start:p.currentPos]), 64)
 }
 
-func (p *JsonParser) tryHandleKeyword() (any, error) {
+func (p *jsonParser) tryHandleKeyword() (any, error) {
 	for key, value := range keyWords {
 		keyLen := len(key)
 		end := p.currentPos + keyLen
@@ -175,14 +165,14 @@ func (p *JsonParser) tryHandleKeyword() (any, error) {
 	return nil, errors.New("Value keyword not found")
 }
 
-func (p *JsonParser) peek() byte {
+func (p *jsonParser) peek() byte {
 	if p.currentPos+1 >= len(p.src) {
 		return 0
 	}
 	return p.src[p.currentPos+1]
 }
 
-func (p *JsonParser) skipWhitespaceAndComments() error {
+func (p *jsonParser) skipWhitespaceAndComments() error {
 	for !p.isAtEnd() {
 		c := p.current()
 
@@ -227,7 +217,7 @@ func (p *JsonParser) skipWhitespaceAndComments() error {
 	return nil
 }
 
-func (p *JsonParser) consume(c byte, msg string) error {
+func (p *jsonParser) consume(c byte, msg string) error {
 	if p.current() != c {
 		return errors.New(msg)
 	}
@@ -235,7 +225,7 @@ func (p *JsonParser) consume(c byte, msg string) error {
 	return nil
 }
 
-func (p *JsonParser) tryConsume(c byte) bool {
+func (p *jsonParser) tryConsume(c byte) bool {
 	if p.current() != c {
 		return false
 	}
@@ -243,7 +233,7 @@ func (p *JsonParser) tryConsume(c byte) bool {
 	return true
 }
 
-func (p *JsonParser) advance() byte {
+func (p *jsonParser) advance() byte {
 	if p.isAtEnd() {
 		return 0
 	}
@@ -251,14 +241,14 @@ func (p *JsonParser) advance() byte {
 	return p.current()
 }
 
-func (p *JsonParser) current() byte {
+func (p *jsonParser) current() byte {
 	if p.isAtEnd() {
 		return 0
 	}
 	return p.src[p.currentPos]
 }
 
-func (p *JsonParser) isAtEnd() bool {
+func (p *jsonParser) isAtEnd() bool {
 	return p.currentPos >= len(p.src)
 }
 
@@ -362,12 +352,13 @@ func assignValue(ast any, v reflect.Value) error {
 	return nil
 }
 
-func (p *JsonParser) Unmarshal(target any) error {
+func Unmarshal(srcData string, target any) error {
 	rv := reflect.ValueOf(target)
 	if rv.Kind() != reflect.Pointer || rv.IsNil() {
 		return errors.New("Target must be a non-nil pointer")
 	}
 
+	p := createjsonParser(srcData)
 	ast, err := p.parse()
 	if err != nil {
 		return err

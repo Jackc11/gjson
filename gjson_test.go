@@ -82,9 +82,8 @@ type Level2Data struct {
 }
 
 func TestUnmarshal(t *testing.T) {
-	p := CreateJsonParserFromSrc(content)
 	var root Root
-	err := p.Unmarshal(&root)
+	err := Unmarshal(content, &root)
 
 	t.Run("TestParser", func(t *testing.T) {
 		if err != nil {
@@ -135,8 +134,7 @@ func TestMarshal(t *testing.T) {
 
 	jsonStr := Marshal(expected, 2)
 	var actual Root
-	p := CreateJsonParserFromSrc(jsonStr)
-	if err := p.Unmarshal(&actual); err != nil {
+	if err := Unmarshal(content, &actual); err != nil {
 		t.Fatalf("Failed to unmarshal marshaled output: %v\nOutput was:\n%s", err, jsonStr)
 	}
 	if !reflect.DeepEqual(expected, actual) {
